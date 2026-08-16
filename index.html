@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyMeet — Aggiungi contatto</title>
+<!--
+  Pagina statica di rimbalzo per i deep link easymeet://add.
+  WhatsApp rende cliccabili solo i link http/https: questa pagina,
+  aperta dal telefono, redirige istantaneamente a easymeet://add?...
+  Senza parametri mostra il generatore di link per chi assiste l'anziano.
+
+  Pubblicazione: repo GitHub PUBBLICO separato + Settings > Pages > branch main.
+  Nota privacy: i parametri (nome, riunione, password) viaggiano nell'URL,
+  quindi passano dai log del server che ospita la pagina. Tutto il resto
+  avviene localmente nel browser: questa pagina non invia dati a nessuno.
+-->
+<style>
+  body { font-family: system-ui, sans-serif; background: #f4f6f4; color: #222;
+         display: flex; justify-content: center; padding: 24px; margin: 0; }
+  main { background: #fff; border-radius: 16px; padding: 28px; max-width: 420px;
+         width: 100%; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+  h1 { font-size: 1.3rem; color: #2E7D32; margin-top: 0; }
+  label { display: block; margin: 14px 0 4px; font-weight: 600; }
+  input { width: 100%; box-sizing: border-box; padding: 12px; font-size: 1rem;
+          border: 2px solid #cfd8cf; border-radius: 10px; }
+  button, a.btn { display: block; width: 100%; box-sizing: border-box; margin-top: 18px;
+         padding: 14px; font-size: 1.05rem; font-weight: 700; text-align: center;
+         background: #2E7D32; color: #fff; border: none; border-radius: 12px;
+         cursor: pointer; text-decoration: none; }
+  #linkOut { margin-top: 18px; padding: 12px; background: #eef4ee; border-radius: 10px;
+             word-break: break-all; font-size: .9rem; display: none; }
+  .muted { color: #777; font-size: .85rem; margin-top: 22px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>EasyMeet</h1>
+  <div id="bounce" style="display:none">
+    <p>Apro EasyMeet…</p>
+    <p>Se l'app non si apre, assicurati che EasyMeet sia installata su questo telefono.</p>
+    <a class="btn" id="manualLink" href="#">Apri EasyMeet manualmente</a>
+  </div>
+  <div id="generator" style="display:none">
+    <p>Crea il link da inviare su WhatsApp per aggiungere un contatto alla rubrica EasyMeet.</p>
+    <label for="name">Nome del contatto</label>
+    <input id="name" placeholder="Es. Giulia" autocomplete="off">
+    <label for="meeting">Numero riunione Zoom</label>
+    <input id="meeting" placeholder="Es. 1234567890" inputmode="numeric" autocomplete="off">
+    <label for="pwd">Password riunione (facoltativa)</label>
+    <input id="pwd" placeholder="Es. 1234" autocomplete="off">
+    <button id="make">Genera link</button>
+    <div id="linkOut"></div>
+    <a class="btn" id="waShare" style="display:none" target="_blank" rel="noopener">Invia via WhatsApp</a>
+  </div>
+  <p class="muted">Nessun dato viene salvato o trasmesso da questa pagina:
+  la generazione e l'apertura avvengono solo nel browser.</p>
+</main>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var name = params.get('name');
+  var meeting = params.get('meeting');
+
+  if (name && meeting) {
+    // Modalità rimbalzo: apri l'app con il deep link custom.
+    var deep = 'easymeet://add?name=' + encodeURIComponent(name) +
+               '&meeting=' + encodeURIComponent(meeting);
+    var pwd = params.get('pwd');
+    if (pwd) deep += '&pwd=' + encodeURIComponent(pwd);
+    document.getElementById('bounce').style.display = 'block';
+    document.getElementById('manualLink').href = deep;
+    window.location.replace(deep);
+    return;
+  }
+
+  // Modalità generatore per chi assiste l'anziano.
+  document.getElementById('generator').style.display = 'block';
+  document.getElementById('make').addEventListener('click', function () {
+    var n = document.getElementById('name').value.trim();
+    var m = document.getElementById('meeting').value.replace(/[\s-]/g, '');
+    var p = document.getElementById('pwd').value.trim();
+    var out = document.getElementById('linkOut');
+    var wa = document.getElementById('waShare');
+    if (!n || !/^\d+$/.test(m)) {
+      out.style.display = 'block';
+      out.textContent = 'Inserisci un nome e un numero riunione valido (solo cifre).';
+      wa.style.display = 'none';
+      return;
+    }
+    var url = location.href.split('?')[0] + '?name=' + encodeURIComponent(n) +
+              '&meeting=' + encodeURIComponent(m);
+    if (p) url += '&pwd=' + encodeURIComponent(p);
+    out.style.display = 'block';
+    out.textContent = url;
+    wa.style.display = 'block';
+    wa.href = 'https://wa.me/?text=' + encodeURIComponent('Tocca questo link per aggiungere il contatto su EasyMeet: ' + url);
+  });
+})();
+</script>
+</body>
+</html>
